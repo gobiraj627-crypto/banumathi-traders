@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BANUMATHI TRADERS - KOVILPATTI | பூக்கள் பில்லிங்</title>
+  <style>
+    body { font-family: 'Noto Sans Tamil', sans-serif; margin: 0; padding: 0; background: #f8f6f0; color: #1a1a1a; }
+    header { background: #388e3c; color: #fff; padding: 18px 20px; text-align: center; }
+    header h1 { margin: 0; font-size: 1.8rem; }
+    .topbar { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; padding: 18px 20px; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.08); }
+    .card { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 1px 8px rgba(0,0,0,.08); flex: 1 1 280px; min-width: 280px; }
+    .card label { display: block; margin-bottom: 6px; font-weight: 600; }
+    .card input, .card select, .card button { width: 100%; padding: 10px 12px; margin-bottom: 10px; border: 1px solid #c7c3b8; border-radius: 8px; font-size: 0.98rem; }
+    .card button { background: #388e3c; color: white; border: 0; cursor: pointer; }
+    .card button.secondary { background: #555; }
+    .card button.danger { background: #d32f2f; }
+    .table-wrapper { overflow-x: auto; margin: 20px; }
+    table { width: 100%; border-collapse: collapse; min-width: 860px; }
+    tfoot { display: table-footer-group; }
+    th, td { border: 1px solid #d3d0c9; padding: 12px 10px; text-align: left; }
+    th { background: #edf7ed; font-weight: 700; }
+    td input, td select { width: 100%; border: none; outline: none; background: transparent; font-size: 0.95rem; padding: 4px 2px; }
+    td input[type="number"] { text-align: right; }
+    .summary { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 20px; }
+    .summary .panel { background: #fff; border: 1px solid #d3d0c9; border-radius: 12px; padding: 14px 16px; }
+    .panel strong { display: block; margin-bottom: 6px; color: #333; }
+    .panel span { font-size: 1.45rem; margin-top: 3px; display: block; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end; margin: 0 20px 20px; }
+    .actions button { width: auto; min-width: 140px; }
+    .hidden { display: none !important; }
+    .admin-panel { max-width: 980px; margin: 0 auto 24px; background: #fff; border: 1px solid #d3d0c9; border-radius: 14px; padding: 18px; }
+    .admin-panel h2 { margin-top: 0; }
+    .stock-list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+    .stock-list label { font-size: 0.95rem; }
+    .stock-list input { width: 100%; }
+    @media print {
+      body * { visibility: hidden; }
+      .print-area, .print-area * { visibility: visible; }
+      .print-area { position: absolute; left: 0; top: 0; width: 100%; }
+      .no-print { display: none !important; }
+      table { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>BANUMATHI TRADERS</h1>
+    <p>kovilpatti</p>
+  </header>
+
+  <section class="topbar no-print">
+    <div class="card">
+      <label for="customerName">வாடிக்கையாளர் பெயர்</label>
+      <input type="text" id="customerName" placeholder="வாடிக்கையாளரை ஒரே முறையிலே உள்ளிடவும்" />
+      <label for="startDate">தொடக்க தேதி</label>
+      <input type="date" id="startDate" />
+      <small>முதலில் முதல் வரிக்கான தேதியை உள்ளிட்டு, புதிய வரியைச் சேர்க்கவும்.</small>
+    </div>
+    <div class="card">
+      <label>Stock பெயர்கள்</label>
+      <select id="stockItem">
+        <option value="">பொருள் தேர்ந்தெடுக்கவும்</option>
+      </select>
+      <button id="addRowBtn">அடுத்த தேதி புதிய வரி</button>
+      <button id="addSameDateBtn">அதே தேதி புதிய வரி</button>
+      <button id="clearAllBtn" class="danger">அனைத்தையும் அழிக்க</button>
+    </div>
+    <div class="card">
+      <label>12% கமிஷன்</label>
+      <div style="display:flex; gap: 10px; align-items:center; margin-bottom: 10px;">
+        <input type="checkbox" id="commissionToggle" checked />
+        <label for="commissionToggle">செயல்படுத்து</label>
+      </div>
+      <p style="margin:0; font-size:0.95rem; color:#555;">கமிஷன் ON என்றால் 12% கழிக்கப்படும், OFF என்றால் மொத்தம் போலவே இருக்கும்.</p>
+    </div>
+  </section>
+
+  <section class="table-wrapper print-area">
+    <div class="print-header" style="padding: 16px 0; text-align: center;">
+      <strong style="font-size:1.2rem; display:block;">BANUMATHI TRADERS</strong>
+      <span>கோவில்பட்டி | 88700 27105</span>
+      <div id="printCustomerName" style="margin-top: 6px; font-size:1rem; font-weight:600;">Customer: ---</div>
+      <div style="margin-top: 6px; font-size:0.95rem;">Premium flower billing with monthly usage, commission, and printable invoice</div>
+    </div>
+    <div id="commissionWatermark" class="hidden" style="position:absolute; top:100px; left:50%; transform:translateX(-50%) rotate(-15deg); font-size:3rem; color:#000; opacity:0.08; white-space:nowrap; pointer-events:none; z-index:0;">கமிஷன் 12% கழிக்கப்பட்டது</div>
+    <table id="billingTable">
+      <thead>
+        <tr>
+          <th>தேதி</th>
+          <th>பொருள்</th>
+          <th>எடை (கி.கி)</th>
+          <th>மதிப்பு (₹/கி)</th>
+          <th>மொத்தம் (₹)</th>
+          <th class="no-print">நெடுக</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+      <tfoot>
+        <tr>
+          <td colspan="4" style="text-align:right; font-weight:700;">மொத்தம்</td>
+          <td id="tfootSubTotal">₹0.00</td>
+          <td class="no-print"></td>
+        </tr>
+        <tr>
+          <td colspan="4" style="text-align:right; font-weight:700;">கமிஷன் (12%)</td>
+          <td id="tfootCommissionAmount">₹0.00</td>
+          <td class="no-print"></td>
+        </tr>
+        <tr>
+          <td colspan="4" style="text-align:right; font-weight:700;">பெரிய மொத்தம்</td>
+          <td id="tfootGrandTotal">₹0.00</td>
+          <td class="no-print"></td>
+        </tr>
+      </tfoot>
+    </table>
+    <datalist id="stockList"></datalist>
+  </section>
+
+  <section class="summary print-area">
+    <div class="panel"><strong>மொத்தம்</strong><span id="subTotal">₹0.00</span></div>
+    <div class="panel"><strong>கமிஷன் (12%)</strong><span id="commissionAmount">₹0.00</span></div>
+    <div class="panel"><strong>குறைக்கப்ட்ட கமிஷன்</strong><span id="commissionNote">அணைக்கப்படும்</span></div>
+    <div class="panel"><strong>பெரிய மொத்தம்</strong><span id="grandTotal">₹0.00</span></div>
+  </section>
+
+  <div class="actions no-print">
+    <button id="downloadPdfBtn">பில் PDF பதிவிறக்க</button>
+    <button id="saveBillBtn" class="secondary">Bill சேமி</button>
+    <button id="printBtn">அச்சிடுக</button>
+    <button id="toggleAdminBtn" class="secondary">Stock மேலாண்மை</button>
+  </div>
+
+  <section class="admin-panel hidden" id="adminPanel">
+    <h2>Stock மேலாண்மை</h2>
+    <p>பயன்பாட்டுக்கான stocks: panneer, lokal panneer, keAndhi, apple rose, button rose, vellai, manjal.</p>
+    <div class="stock-list">
+      <label>panneer<input type="text" id="stockPanneer" value="பன்னீர்" /></label>
+      <label>lokal panneer<input type="text" id="stockLokalPanneer" value="லொக்கல் பன்னீர்" /></label>
+      <label>keAndhi<input type="text" id="stockKeandhi" value="கேஅந்தி" /></label>
+      <label>apple rose<input type="text" id="stockAppleRose" value="ஆப்பிள் ரோஸ்" /></label>
+      <label>button rose<input type="text" id="stockButtonRose" value="பட்டன் ரோஸ்" /></label>
+      <label>vellai<input type="text" id="stockVellai" value="வெள்ளை" /></label>
+      <label>manjal<input type="text" id="stockManjal" value="மஞ்சள்" /></label>
+    </div>
+    <div class="admin-stats" style="margin-top:18px; border-top:1px solid #d3d0c9; padding-top:16px;">
+      <h3 style="margin:0 0 10px;">விற்பனை மற்றும் கமிஷன்</h3>
+      <p style="margin: 6px 0;"><strong>மொத்த விற்பனை:</strong> <span id="adminSalesTotal">₹0.00</span></p>
+      <p style="margin: 6px 0;"><strong>கமிஷன் தொகை:</strong> <span id="adminCommissionTotal">₹0.00</span></p>
+    </div>
+    <button id="saveStockBtn">பட்டியலை சேமிக்க</button>
+    <button id="closeAdminBtn" class="danger">மூடு</button>
+  </section>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha512-BNaRQnYJYiPSqHHDb58B0yaPfCu+Wgds8Gp/gU33kqBtgNS4tSPHuGibyoeqMV/TJlSKda6FXzoEyYGjTe+vXA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script>
+    const stockKeys = [
+      { key: 'panneer', label: 'பன்னீர்' },
+      { key: 'lokalPanneer', label: 'லொக்கல் பன்னீர்' },
+      { key: 'keandhi', label: 'கேஅந்தி' },
+      { key: 'appleRose', label: 'ஆப்பிள் ரோஸ்' },
+      { key: 'buttonRose', label: 'பட்டன் ரோஸ்' },
+      { key: 'vellai', label: 'வெள்ளை' },
+      { key: 'manjal', label: 'மஞ்சள்' }
+    ];
+
+    const tableBody = document.querySelector('#billingTable tbody');
+    const customerNameInput = document.getElementById('customerName');
+    const printCustomerName = document.getElementById('printCustomerName');
+    const startDateInput = document.getElementById('startDate');
+    const addRowBtn = document.getElementById('addRowBtn');
+    const addSameDateBtn = document.getElementById('addSameDateBtn');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+    const subTotalEl = document.getElementById('subTotal');
+    const commissionAmountEl = document.getElementById('commissionAmount');
+    const commissionToggle = document.getElementById('commissionToggle');
+    const grandTotalEl = document.getElementById('grandTotal');
+    const commissionNoteEl = document.getElementById('commissionNote');
+    const downloadPdfBtn = document.getElementById('downloadPdfBtn');
+    const saveBillBtn = document.getElementById('saveBillBtn');
+    const printBtn = document.getElementById('printBtn');
+    const stockSelect = document.getElementById('stockItem');
+    const adminPanel = document.getElementById('adminPanel');
+    const toggleAdminBtn = document.getElementById('toggleAdminBtn');
+    const closeAdminBtn = document.getElementById('closeAdminBtn');
+    const saveStockBtn = document.getElementById('saveStockBtn');
+    const adminSalesTotal = document.getElementById('adminSalesTotal');
+    const adminCommissionTotal = document.getElementById('adminCommissionTotal');
+    const tfootSubTotal = document.getElementById('tfootSubTotal');
+    const tfootCommissionAmount = document.getElementById('tfootCommissionAmount');
+    const tfootGrandTotal = document.getElementById('tfootGrandTotal');
+
+    function loadDefaults() {
+      const saved = JSON.parse(localStorage.getItem('flowerStockNames') || '{}');
+      stockKeys.forEach((item) => {
+        const field = document.getElementById('stock' + capitalize(item.key));
+        const savedValue = saved[item.key] || item.label;
+        if (field) field.value = savedValue;
+      });
+      populateStockSelect();
+      addRow();
+    }
+
+    function capitalize(value) {
+      return value.charAt(0).toUpperCase() + value.slice(1);
+    }
+
+    function populateStockSelect() {
+      stockSelect.innerHTML = '<option value="">பொருள் தேர்ந்தெடுக்கவும்</option>';
+      const stockList = document.getElementById('stockList');
+      stockList.innerHTML = '';
+      stockKeys.forEach((item) => {
+        const label = document.getElementById('stock' + capitalize(item.key)).value;
+        const option = document.createElement('option');
+        option.value = label;
+        option.textContent = label;
+        stockSelect.appendChild(option);
+
+        const listOption = document.createElement('option');
+        listOption.value = label;
+        stockList.appendChild(listOption);
+      });
+    }
+
+    function makeRow(data = {}) {
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td><input type="date" class="date" value="${data.date || startDateInput.value || ''}" /></td>
+        <td><input type="text" class="item" value="${data.item || ''}" placeholder="பொருள்" list="stockList" /></td>
+        <td><input type="number" class="weight" min="0" step="0.1" value="${data.weight || ''}" /></td>
+        <td><input type="number" class="rate" min="0" step="0.5" value="${data.rate || ''}" /></td>
+        <td><input type="text" class="amount" readonly value="0.00" /></td>
+        <td class="no-print"><button class="deleteRowBtn">அழி</button></td>
+      `;
+      attachRowEvents(row);
+      return row;
+    }
+
+    function addRow(data = {}) {
+      const row = makeRow(data);
+      tableBody.appendChild(row);
+      calculateTotals();
+      row.querySelector('.item').focus();
+    }
+
+    function insertRowAfter(referenceRow, data = {}) {
+      const row = makeRow(data);
+      tableBody.insertBefore(row, referenceRow?.nextSibling || null);
+      calculateTotals();
+      row.querySelector('.item').focus();
+    }
+
+    function getCurrentRowDate() {
+      const activeRow = document.activeElement.closest && document.activeElement.closest('tr');
+      if (activeRow) {
+        const activeDate = activeRow.querySelector('.date')?.value;
+        if (activeDate) return activeDate;
+      }
+      const lastRow = Array.from(tableBody.querySelectorAll('tr')).reverse().find((row) => row.querySelector('.date')?.value);
+      if (lastRow) {
+        return lastRow.querySelector('.date').value;
+      }
+      return startDateInput.value;
+    }
+
+    function addRowWithNextDate() {
+      const prevDate = getCurrentRowDate();
+      const nextDate = prevDate ? offsetDate(prevDate, 1) : '';
+      addRow({ date: nextDate, item: '' });
+    }
+
+    function addSameDateRow() {
+      const sameDate = getCurrentRowDate();
+      const activeRow = document.activeElement.closest && document.activeElement.closest('tr');
+      insertRowAfter(activeRow, { date: sameDate, item: '' });
+    }
+
+    function attachRowEvents(row) {
+      const dateInput = row.querySelector('.date');
+      const itemInput = row.querySelector('.item');
+      const weightInput = row.querySelector('.weight');
+      const rateInput = row.querySelector('.rate');
+      const deleteBtn = row.querySelector('.deleteRowBtn');
+
+      [dateInput, itemInput, weightInput, rateInput].forEach((input) => {
+        input.addEventListener('input', calculateTotals);
+        input.addEventListener('keydown', handleEnterNavigation);
+      });
+      deleteBtn.addEventListener('click', () => {
+        row.remove();
+        calculateTotals();
+      });
+
+      weightInput.addEventListener('input', () => fillAmount(row));
+      rateInput.addEventListener('input', () => fillAmount(row));
+      itemInput.addEventListener('change', calculateTotals);
+      dateInput.addEventListener('blur', () => {
+        if (!dateInput.value) dateInput.value = startDateInput.value;
+      });
+    }
+
+    function fillAmount(row) {
+      const w = parseFloat(row.querySelector('.weight').value) || 0;
+      const r = parseFloat(row.querySelector('.rate').value) || 0;
+      const amount = (w * r).toFixed(2);
+      row.querySelector('.amount').value = amount;
+      calculateTotals();
+    }
+
+    function getEditableRowInputs(row) {
+      return [
+        row.querySelector('.date'),
+        row.querySelector('.item'),
+        row.querySelector('.weight'),
+        row.querySelector('.rate')
+      ].filter(Boolean);
+    }
+
+    function handleEnterNavigation(event) {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      const cell = event.target;
+      const row = cell.closest('tr');
+      if (!row) return;
+      const inputs = getEditableRowInputs(row);
+      const currentIndex = inputs.indexOf(cell);
+      if (currentIndex === -1) return;
+      const nextInput = inputs[currentIndex + 1];
+      if (nextInput) {
+        nextInput.focus();
+        nextInput.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        return;
+      }
+      if (row === tableBody.lastElementChild) {
+        addRowWithNextDate();
+      } else {
+        const nextRow = row.nextElementSibling;
+        if (nextRow) {
+          const nextRowItem = nextRow.querySelector('.item');
+          if (nextRowItem) {
+            nextRowItem.focus();
+            nextRowItem.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+          }
+        }
+      }
+    }
+
+    function calculateTotals() {
+      let subTotal = 0;
+      tableBody.querySelectorAll('tr').forEach((row) => {
+        const w = parseFloat(row.querySelector('.weight').value) || 0;
+        const r = parseFloat(row.querySelector('.rate').value) || 0;
+        const amount = w * r;
+        row.querySelector('.amount').value = amount.toFixed(2);
+        subTotal += amount;
+      });
+      const commission = commissionToggle.checked ? subTotal * 0.12 : 0;
+      const grandTotal = commissionToggle.checked ? subTotal - commission : subTotal;
+      subTotalEl.textContent = `₹${subTotal.toFixed(2)}`;
+      commissionAmountEl.textContent = `₹${commission.toFixed(2)}`;
+      commissionNoteEl.textContent = commissionToggle.checked ? 'கமிஷன் ON: 12% கழிக்கப்பட்டது' : 'கமிஷன் OFF: மொத்தம் சரியாக உள்ளது';
+      grandTotalEl.textContent = `₹${grandTotal.toFixed(2)}`;
+      if (adminSalesTotal) adminSalesTotal.textContent = `₹${subTotal.toFixed(2)}`;
+      if (adminCommissionTotal) adminCommissionTotal.textContent = `₹${commission.toFixed(2)}`;
+      if (tfootSubTotal) tfootSubTotal.textContent = `₹${subTotal.toFixed(2)}`;
+      if (tfootCommissionAmount) tfootCommissionAmount.textContent = `₹${commission.toFixed(2)}`;
+      if (tfootGrandTotal) tfootGrandTotal.textContent = `₹${grandTotal.toFixed(2)}`;
+      const watermark = document.getElementById('commissionWatermark');
+      if (watermark) watermark.classList.toggle('hidden', !commissionToggle.checked);
+    }
+
+    function refreshCustomerPrintName() {
+      const name = customerNameInput.value.trim();
+      printCustomerName.textContent = name ? `Customer: ${name}` : 'Customer: ---';
+    }
+
+    function copyDateFromAbove(row, cell) {
+      const previous = row.previousElementSibling;
+      if (previous) {
+        const prevDate = previous.querySelector('.date').value;
+        if (prevDate) cell.value = prevDate;
+      }
+    }
+
+    function parseDate(value) {
+      const date = new Date(value);
+      return isNaN(date) ? null : date;
+    }
+
+    function offsetDate(current, days) {
+      const date = new Date(current);
+      date.setDate(date.getDate() + days);
+      return date.toISOString().slice(0, 10);
+    }
+
+    function exportPdf() {
+      const printArea = document.querySelector('.print-area');
+      html2canvas(printArea, { scale: 2, useCORS: true }).then((canvas) => {
+        const imgData = canvas.toDataURL('image/png');
+        const { jsPDF } = window.jspdf || {};
+        const pdf = jsPDF ? new jsPDF('p', 'pt', 'a4') : new window.jspdf.jsPDF('p', 'pt', 'a4');
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        const imgProps = pdf.getImageProperties(imgData);
+        const ratio = Math.min(pageWidth / imgProps.width, pageHeight / imgProps.height);
+        pdf.addImage(imgData, 'PNG', 0, 0, imgProps.width * ratio, imgProps.height * ratio);
+        pdf.save('flower-bill.pdf');
+      }).catch((error) => {
+        console.error('PDF export failed:', error);
+        alert('PDF பதிவிறக்கத்தில் பிழை ஏற்பட்டது. தயவுசெய்து மீண்டும் முயற்சிக்கவும்.');
+      });
+    }
+
+    function getInvoiceData() {
+      return {
+        customerName: customerNameInput.value.trim(),
+        date: startDateInput.value,
+        commissionEnabled: commissionToggle.checked,
+        rows: Array.from(tableBody.querySelectorAll('tr')).map((row) => ({
+          date: row.querySelector('.date').value,
+          item: row.querySelector('.item').value,
+          weight: row.querySelector('.weight').value,
+          rate: row.querySelector('.rate').value,
+          amount: row.querySelector('.amount').value
+        })),
+        totals: {
+          subTotal: subTotalEl.textContent,
+          commission: commissionAmountEl.textContent,
+          grandTotal: grandTotalEl.textContent
+        }
+      };
+    }
+
+    function saveBillData() {
+      const invoice = getInvoiceData();
+      const blob = new Blob([JSON.stringify(invoice, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'flower-bill.json';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function saveStockSettings() {
+      const values = {};
+      stockKeys.forEach((item) => {
+        const field = document.getElementById('stock' + capitalize(item.key));
+        values[item.key] = field.value || item.label;
+      });
+      localStorage.setItem('flowerStockNames', JSON.stringify(values));
+      populateStockSelect();
+      alert('பொருள் பட்டியல் சேமிக்கப்பட்டது.');
+    }
+
+    function toggleAdminPanel() {
+      adminPanel.classList.toggle('hidden');
+    }
+
+    function init() {
+      if (!startDateInput.value) startDateInput.value = new Date().toISOString().slice(0, 10);
+      stockSelect.addEventListener('change', () => {
+        const currentRow = tableBody.lastElementChild;
+        if (currentRow) currentRow.querySelector('.item').value = stockSelect.value;
+      });
+      clearAllBtn.addEventListener('click', () => {
+        tableBody.innerHTML = '';
+        addRow();
+      });
+      addRowBtn.addEventListener('click', addRowWithNextDate);
+      addSameDateBtn.addEventListener('click', addSameDateRow);
+      customerNameInput.addEventListener('input', refreshCustomerPrintName);
+      commissionToggle.addEventListener('change', calculateTotals);
+      downloadPdfBtn.addEventListener('click', exportPdf);
+      saveBillBtn.addEventListener('click', saveBillData);
+      printBtn.addEventListener('click', () => window.print());
+      toggleAdminBtn.addEventListener('click', toggleAdminPanel);
+      closeAdminBtn.addEventListener('click', () => adminPanel.classList.add('hidden'));
+      saveStockBtn.addEventListener('click', saveStockSettings);
+      loadDefaults();
+      refreshCustomerPrintName();
+    }
+
+    init();
+  </script>
+</body>
+</html>
